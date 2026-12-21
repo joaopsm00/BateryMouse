@@ -14,9 +14,6 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
-[assembly: AssemblyTitle("Bateria do Mouse")]
-[assembly: AssemblyProduct("Bateria do Mouse")]
-[assembly: AssemblyVersion("1.0.0.0")]
 
 class Reading
 {

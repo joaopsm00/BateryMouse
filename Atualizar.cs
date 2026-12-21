@@ -1,4 +1,4 @@
-// Atualizacao pelo GitHub: a pasta dist/ do repositorio guarda o .exe mais novo e o versao.txt.
+﻿// Atualizacao pelo GitHub: a pasta dist/ do repositorio guarda o .exe mais novo e o versao.txt.
 // versao.txt: 1a linha a versao, 2a o SHA-256 do .exe, o resto sao as novidades.
 using System;
 using System.Diagnostics;
@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 static class Updater
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.1.1";
     const string Base = "https://raw.githubusercontent.com/joaopsm00/BateryMouse/main/dist/";
 
     public class Info { public Version Version; public string Sha256, Notes; }
