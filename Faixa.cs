@@ -79,7 +79,7 @@ class Strip : NativeWindow
         {
             bool light = Look.Light("SystemUsesLightTheme");
             int h = b.B - b.T;
-            string state = t.L + "," + b.T + "," + h + "," + light + "," + hover + ",";
+            string state = t.L + "," + b.T + "," + h + "," + light + "," + hover + "," + Cores.Stamp + ",";
             foreach (Item i in Items()) state += i.Glyph + i.Text + i.Dim + i.Low + i.Bolt;
             if (state != drawn)
             {
@@ -157,7 +157,8 @@ class Strip : NativeWindow
                 for (int i = 0; i < items.Count; i++)
                 {
                     Item it = items[i];
-                    Color c = it.Low ? (light ? Color.FromArgb(196, 43, 28) : Color.FromArgb(255, 153, 164)) : light ? Color.FromArgb(27, 27, 27) : Color.White;
+                    Color c = it.Low ? Cores.Or(Cores.Low, light ? Color.FromArgb(196, 43, 28) : Color.FromArgb(255, 153, 164))
+                        : Cores.Or(Cores.Text, light ? Color.FromArgb(27, 27, 27) : Color.White);
                     if (it.Dim) c = Color.FromArgb(130, c);
                     using (SolidBrush b = new SolidBrush(c))
                     {

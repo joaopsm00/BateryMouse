@@ -78,7 +78,7 @@ class Overlay : NativeWindow
         if (show)
         {
             int corner = Corner;
-            string state = screen.ToString() + corner;
+            string state = screen.ToString() + corner + "," + Cores.Stamp;
             foreach (Strip.Item i in items) state += i.Glyph + i.Text + i.Dim + i.Low + i.Bolt;
             if (state != drawn)
             {
@@ -98,7 +98,12 @@ class Overlay : NativeWindow
     }
 
     // Os mesmos icones e numeros da faixa, sobre uma pilula escura para ler em qualquer mapa.
-    Bitmap Draw(List<Strip.Item> items)
+    Bitmap Draw(List<Strip.Item> items) { return Render(items, k, textFont, iconFont); }
+
+    // Fundo escolhido nas cores, sempre um pouco transparente para nao tapar o jogo.
+    public static Color Back { get { Color c = Cores.Or(Cores.GameBack, Color.FromArgb(12, 12, 12)); return Color.FromArgb(150, c); } }
+
+    public static Bitmap Render(List<Strip.Item> items, float k, string textFont, string iconFont)
     {
         int h = (int)Math.Round(26 * k);
         using (Bitmap content = Strip.Draw(items, h, k, false, false, textFont, iconFont))
@@ -108,7 +113,7 @@ class Overlay : NativeWindow
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (GraphicsPath p = Flyout.Round(new RectangleF(0.5f, 0.5f, img.Width - 1, h - 1), h / 2f))
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(150, 12, 12, 12)))
+                using (SolidBrush b = new SolidBrush(Back))
                 using (Pen edge = new Pen(Color.FromArgb(40, 255, 255, 255)))
                 { g.FillPath(b, p); g.DrawPath(edge, p); }
                 g.DrawImage(content, 0, 0);

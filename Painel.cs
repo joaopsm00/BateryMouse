@@ -32,9 +32,9 @@ class Theme
     public static Color Level(Reading r, bool light)
     {
         if (r == null || r.Stale) return light ? Color.FromArgb(150, 150, 154) : Color.FromArgb(120, 120, 126);
-        if (!r.Charging && r.Percent <= 15) return light ? Color.FromArgb(209, 52, 56) : Color.FromArgb(255, 99, 97);
-        if (!r.Charging && r.Percent <= 30) return light ? Color.FromArgb(224, 145, 0) : Color.FromArgb(255, 190, 60);
-        return light ? Color.FromArgb(32, 160, 84) : Color.FromArgb(62, 207, 120);
+        if (!r.Charging && r.Percent <= 15) return Cores.Or(Cores.Low, light ? Color.FromArgb(209, 52, 56) : Color.FromArgb(255, 99, 97));
+        if (!r.Charging && r.Percent <= 30) return Cores.Or(Cores.Half, light ? Color.FromArgb(224, 145, 0) : Color.FromArgb(255, 190, 60));
+        return Cores.Or(Cores.Good, light ? Color.FromArgb(32, 160, 84) : Color.FromArgb(62, 207, 120));
     }
 }
 

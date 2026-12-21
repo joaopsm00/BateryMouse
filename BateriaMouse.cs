@@ -417,6 +417,8 @@ class App : Form
             for (int i = 0; i < where.DropDownItems.Count; i++) ((ToolStripMenuItem)where.DropDownItems[i]).Checked = i == Overlay.Corner;
         };
         menu.Items.Add(where);
+        menu.Items.Add("Personalizar cores…", null, delegate { ColorsWindow.ShowOne(); });
+        Cores.Changed += delegate { flyout.Invalidate(true); };
         menu.Items.Add("Salvar diagnóstico", null, delegate { SaveDiag(); });
         menu.Items.Add("Procurar atualização (versão " + Updater.Version + ")", null, delegate { CheckUpdate(true); });
         menu.Items.Add(new ToolStripSeparator());
@@ -771,6 +773,28 @@ class App : Form
         o.Close();
     }
 
+    // Fotografa a janela de cores com as cores padrao e com cores trocadas, e devolve as do usuario.
+    static void ColorsTest()
+    {
+        Color?[] mine = new Color?[Cores.Labels.Length];
+        for (int i = 0; i < mine.Length; i++) mine[i] = Cores.Get(i);
+        for (int i = 0; i < mine.Length; i++) Cores.Set(i, null);
+        ColorsWindow.ShowOne();
+        Wait(800);
+        Form w = Application.OpenForms[Application.OpenForms.Count - 1];
+        Action<string> snap = delegate(string name)
+        {
+            using (Bitmap b = new Bitmap(w.Width, w.Height)) { w.DrawToBitmap(b, new Rectangle(Point.Empty, w.Size)); b.Save(Path.Combine(Application.StartupPath, name)); }
+        };
+        snap("cores-padrao.png");
+        Cores.Set(Cores.Good, Color.DeepSkyBlue); Cores.Set(Cores.Half, Color.Orchid); Cores.Set(Cores.Low, Color.OrangeRed);
+        Cores.Set(Cores.Text, Color.Gold); Cores.Set(Cores.GameBack, Color.Navy);
+        Wait(500);
+        snap("cores-trocadas.png");
+        for (int i = 0; i < mine.Length; i++) Cores.Set(i, mine[i]);
+        w.Close();
+    }
+
     static void Wait(int ms)
     {
         DateTime end = DateTime.Now.AddMilliseconds(ms);
@@ -786,6 +810,7 @@ class App : Form
         if (args.Length > 0 && args[0] == "--diag") { WriteDiag(); return; }
         if (args.Length > 0 && args[0] == "--preview") { Preview(); return; }
         if (args.Length > 0 && args[0] == "--overlay-test") { OverlayTest(); return; }
+        if (args.Length > 0 && args[0] == "--cores-test") { ColorsTest(); return; }
         if (args.Length > 0 && args[0] == "--teste-atualizacao") // atualiza sem perguntar, para testar
         {
             Updater.Info i = Updater.Latest();
