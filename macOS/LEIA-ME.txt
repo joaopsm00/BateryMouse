@@ -1,8 +1,8 @@
-BATERIAS PARA MAC (macOS 13 Ventura ou mais novo)
+BATTERY CONTROL PARA MAC (macOS 13 Ventura ou mais novo)
 
 Mostra na barra de menus a bateria de teclados, mouses e fones Bluetooth.
 O mouse Redragon M816 aparece também no cabo e no receptor 2.4 GHz.
-Se o Mac pedir "Monitoramento de Entrada" para o Baterias, permita: é o que
+Se o Mac pedir "Monitoramento de Entrada" para o Battery Control, permita: é o que
 deixa o app perguntar a bateria ao mouse pelo receptor.
 
 INSTALAR
@@ -24,5 +24,5 @@ NÃO APARECEU UM APARELHO?
   nomes e modelos dos aparelhos, sem endereços nem números de série.
 
 REMOVER
-Desmarque "Abrir ao iniciar sessão", clique em Sair e apague Baterias da pasta
+Desmarque "Abrir ao iniciar sessão", clique em Sair e apague Battery Control da pasta
 Aplicativos que fica dentro da sua pasta de usuário.

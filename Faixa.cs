@@ -67,7 +67,7 @@ class Strip : NativeWindow
         if (!Active) // primeira vez, ou o Explorer reiniciou e levou a janela junto
         {
             CreateParams p = new CreateParams();
-            p.Caption = "Bateria dos aparelhos";
+            p.Caption = "Battery Control";
             p.Style = unchecked((int)0x80000000);          // WS_POPUP
             p.ExStyle = 0x80000 | 0x8000000 | 0x80 | 0x8;  // LAYERED, NOACTIVATE, TOOLWINDOW, TOPMOST
             p.Parent = bar;                                // dona da janela

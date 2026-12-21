@@ -24,9 +24,19 @@ class Overlay : NativeWindow
     [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
     [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
+    delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEvent cb, uint pid, uint thread, uint flags);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
 
     const string Key = @"HKEY_CURRENT_USER\Software\BateriaMouse";
     readonly Timer follow = new Timer();
+    readonly Timer guard = new Timer(); // o jogo as vezes passa por cima: volta para a frente em ate 50 ms
+    readonly WinEvent onEvent;          // guardado para o coletor de lixo nao apagar
+    readonly IntPtr hook;
     readonly string textFont = Flyout.Pick("Segoe UI Variable Text", "Segoe UI");
     readonly string iconFont = Flyout.Pick("Segoe Fluent Icons", "Segoe MDL2 Assets");
     readonly float k;
@@ -39,14 +49,42 @@ class Overlay : NativeWindow
     {
         using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
         CreateParams p = new CreateParams();
-        p.Caption = "Bateria em jogos";
+        p.Caption = "Battery Control (jogos)";
         p.Style = unchecked((int)0x80000000);                 // WS_POPUP
         p.ExStyle = 0x80000 | 0x20 | 0x8000000 | 0x80 | 0x8;  // LAYERED, TRANSPARENT (clique atravessa), NOACTIVATE, TOOLWINDOW, TOPMOST
         CreateHandle(p);
         follow.Interval = 250;
         follow.Tick += delegate { Place(); };
         follow.Start();
+        guard.Interval = 50;
+        guard.Tick += delegate { if (shown && Covered()) Raise(); };
+        guard.Start();
+        // Troca de janela da frente ou mudanca de ordem: confere na hora, sem esperar o relogio.
+        onEvent = delegate(IntPtr hk, uint ev, IntPtr h, int obj, int child, uint thread, uint time)
+        {
+            if (ev == 3) Place(); // EVENT_SYSTEM_FOREGROUND
+            else if (shown && obj == 0 && Covered()) Raise(); // EVENT_OBJECT_REORDER
+        };
+        hook = SetWinEventHook(3, 3, IntPtr.Zero, onEvent, 0, 0, 0);
+        hookOrder = SetWinEventHook(0x8004, 0x8004, IntPtr.Zero, onEvent, 0, 0, 0);
     }
+
+    readonly IntPtr hookOrder;
+
+    // Alguma janela visivel acima da sobreposicao, tapando ela? (GW_HWNDPREV sobe na pilha ate o topo)
+    bool Covered()
+    {
+        Rect me;
+        if (!GetWindowRect(Handle, out me)) return false;
+        for (IntPtr h = GetWindow(Handle, 3); h != IntPtr.Zero; h = GetWindow(h, 3))
+        {
+            Rect r;
+            if (IsWindowVisible(h) && GetWindowRect(h, out r) && r.L < me.R && r.R > me.L && r.T < me.B && r.B > me.T) return true;
+        }
+        return false;
+    }
+
+    void Raise() { SetWindowPos(Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10); } // TOPMOST sem mover nem ativar
 
     // Ligada por padrao; o menu da faixa liga e desliga.
     public static bool Enabled
@@ -66,7 +104,13 @@ class Overlay : NativeWindow
 
     public void SetData(Reading r, List<Device> list) { mouse = r; devices = list; drawn = null; Place(); }
 
-    public void Close() { follow.Stop(); DestroyHandle(); }
+    public void Close()
+    {
+        follow.Stop(); guard.Stop();
+        if (hook != IntPtr.Zero) UnhookWinEvent(hook);
+        if (hookOrder != IntPtr.Zero) UnhookWinEvent(hookOrder);
+        DestroyHandle();
+    }
 
     void Place()
     {
@@ -91,8 +135,7 @@ class Overlay : NativeWindow
                 }
                 drawn = state;
             }
-            // O jogo tambem fica "sempre acima"; reafirmar a cada volta mantem a sobreposicao na frente.
-            SetWindowPos(Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10); // NOSIZE, NOMOVE, NOACTIVATE
+            if (Covered()) Raise(); // o jogo tambem fica "sempre acima"
         }
         if (show != shown) { ShowWindow(Handle, show ? 4 : 0); shown = show; } // 4: mostra sem ativar
     }

@@ -1,4 +1,4 @@
-// Baterias: porcentagem de teclados, mouses e fones Bluetooth na barra de menus do macOS.
+// Battery Control: porcentagem de teclados, mouses e fones na barra de menus do macOS.
 // Instalar: bash instalar.sh   (macOS 13 ou mais novo)
 import AppKit
 import Combine
@@ -401,7 +401,7 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Baterias").font(.headline)
+            Text("Battery Control").font(.headline)
             if model.devices.isEmpty {
                 Text("Nenhum aparelho informando a bateria.")
                     .font(.callout)
@@ -469,7 +469,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.image = StatusImage.make(devices)
             let text = devices.map { "\($0.name): \($0.percent)%" }.joined(separator: "\n")
             button.toolTip = text.isEmpty ? "Nenhuma bateria encontrada" : text
-            button.setAccessibilityLabel(text.isEmpty ? "Baterias" : text)
+            button.setAccessibilityLabel(text.isEmpty ? "Battery Control" : text)
         }
 
         let timer = Timer(timeInterval: 10, target: self, selector: #selector(refresh), userInfo: nil, repeats: true)

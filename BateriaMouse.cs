@@ -454,7 +454,7 @@ class App : Form
         poll.Tick += delegate { if (!busy) RefreshNow(false); };
         poll.Start();
         tray.BalloonTipClicked += delegate { if (pending != null) Offer(pending); };
-        if (JustUpdated) Notify("Bateria do Mouse atualizado", "Agora na versão " + Updater.Version + ".", ToolTipIcon.Info);
+        if (JustUpdated) Notify("Battery Control atualizado", "Agora na versão " + Updater.Version + ".", ToolTipIcon.Info);
         // Uma olhada por dia, 30 s depois de abrir, sem atrapalhar: so avisa.
         System.Windows.Forms.Timer later = new System.Windows.Forms.Timer { Interval = 30000 };
         later.Tick += delegate
@@ -579,10 +579,10 @@ class App : Form
                 BeginInvoke((Action)delegate
                 {
                     if (error == null) try { Registry.SetValue(@"HKEY_CURRENT_USER\Software\BateriaMouse", "UltimaVerificacao", DateTime.Now.Ticks.ToString()); } catch { }
-                    if (error != null) { if (manual) MessageBox.Show("Não deu para verificar agora: " + error, "Bateria do Mouse", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    if (error != null) { if (manual) MessageBox.Show("Não deu para verificar agora: " + error, "Battery Control", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                     if (!Updater.Newer(info))
                     {
-                        if (manual) MessageBox.Show("Você já tem a versão mais nova (" + Updater.Version + ").", "Bateria do Mouse", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        if (manual) MessageBox.Show("Você já tem a versão mais nova (" + Updater.Version + ").", "Battery Control", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         return;
                     }
                     pending = info;
@@ -598,7 +598,7 @@ class App : Form
     {
         string text = "A versão " + info.Version + " está disponível. Você tem a " + Updater.Version + "."
             + (info.Notes.Length > 0 ? "\n\nNovidades:\n" + info.Notes : "") + "\n\nAtualizar agora? O app fecha e abre de novo sozinho.";
-        if (MessageBox.Show(text, "Bateria do Mouse", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (MessageBox.Show(text, "Battery Control", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         Cursor = Cursors.WaitCursor;
         ThreadPool.QueueUserWorkItem(delegate
         {
@@ -609,7 +609,7 @@ class App : Form
             {
                 BeginInvoke((Action)delegate
                 {
-                    if (error != null) { MessageBox.Show("A atualização não deu certo: " + error, "Bateria do Mouse", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    if (error != null) { MessageBox.Show("A atualização não deu certo: " + error, "Battery Control", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                     tray.Visible = false; strip.Close(); overlay.Close(); Application.Exit();
                 });
             }
@@ -687,7 +687,7 @@ class App : Form
     void SaveDiag()
     {
         try { Notify("Diagnóstico salvo", WriteDiag(), ToolTipIcon.Info); }
-        catch (Exception e) { MessageBox.Show(e.Message, "Bateria do Mouse"); }
+        catch (Exception e) { MessageBox.Show(e.Message, "Battery Control"); }
     }
 
     // Mostra a faixa na barra por alguns segundos e salva a imagem, para conferir o visual.
