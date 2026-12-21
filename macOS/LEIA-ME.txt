@@ -1,0 +1,28 @@
+BATERIAS PARA MAC (macOS 13 Ventura ou mais novo)
+
+Mostra na barra de menus a bateria de teclados, mouses e fones Bluetooth.
+O mouse Redragon M816 aparece também no cabo e no receptor 2.4 GHz.
+Se o Mac pedir "Monitoramento de Entrada" para o Baterias, permita: é o que
+deixa o app perguntar a bateria ao mouse pelo receptor.
+
+INSTALAR
+1. Abra o app Terminal.
+2. Digite  bash  e um espaço, arraste o arquivo instalar.sh para a janela
+   do Terminal e aperte Enter.
+3. Se abrir uma janela pedindo para instalar as ferramentas da Apple, aceite,
+   espere terminar e repita o passo 2.
+
+USAR
+- Clique no ícone da barra de menus para ver os detalhes.
+- "Abrir ao iniciar sessão" faz ele abrir junto com o Mac.
+
+NÃO APARECEU UM APARELHO?
+- Conecte por Bluetooth. Receptor 2.4 GHz só é lido no Redragon M816.
+- Mouse M816 apagado com "Dormindo": ele está desligado ou em repouso;
+  mexa nele e espere uns 10 segundos.
+- Mande o arquivo diagnostico.txt, criado ao lado do instalar.sh. Ele lista
+  nomes e modelos dos aparelhos, sem endereços nem números de série.
+
+REMOVER
+Desmarque "Abrir ao iniciar sessão", clique em Sair e apague Baterias da pasta
+Aplicativos que fica dentro da sua pasta de usuário.

@@ -1,0 +1,7 @@
+# Gerados pela compilacao e pelos testes
+*.exe
+*.zip
+preview.png
+sobreposicao.png
+# Lista aparelhos deste PC
+diagnostico.txt
