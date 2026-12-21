@@ -421,6 +421,7 @@ class App : Form
         };
         menu.Items.Add(where);
         menu.Items.Add("Salvar diagnóstico", null, delegate { SaveDiag(); });
+        menu.Items.Add("Procurar atualização (versão " + Updater.Version + ")", null, delegate { CheckUpdate(true); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Sair", null, delegate { tray.Visible = false; strip.Close(); overlay.Close(); Application.Exit(); });
         menu.Opening += delegate { auto.Checked = AutoStart(); games.Checked = Overlay.Enabled; };
@@ -453,6 +454,19 @@ class App : Form
         poll.Interval = 1000;
         poll.Tick += delegate { if (!busy) RefreshNow(false); };
         poll.Start();
+        tray.BalloonTipClicked += delegate { if (pending != null) Offer(pending); };
+        if (JustUpdated) Notify("Bateria do Mouse atualizado", "Agora na versão " + Updater.Version + ".", ToolTipIcon.Info);
+        // Uma olhada por dia, 30 s depois de abrir, sem atrapalhar: so avisa.
+        System.Windows.Forms.Timer later = new System.Windows.Forms.Timer { Interval = 30000 };
+        later.Tick += delegate
+        {
+            later.Stop();
+            object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\BateriaMouse", "UltimaVerificacao", null);
+            long t;
+            if (v is string && long.TryParse((string)v, out t) && (DateTime.Now - new DateTime(t)).TotalHours < 20) return;
+            CheckUpdate(false);
+        };
+        later.Start();
         soon.Interval = 400;
         soon.Tick += delegate { soon.Stop(); RefreshNow(true); };
         SystemEvents.UserPreferenceChanged += delegate { BeginInvoke((Action)delegate { Update(last); }); };
@@ -548,6 +562,60 @@ class App : Form
             warned = true;
             Notify("Bateria do mouse baixa", "Restam " + r.Percent + "%. Conecte o cabo para carregar.", ToolTipIcon.Warning);
         }
+    }
+
+    public static bool JustUpdated;
+    Updater.Info pending; // versao nova avisada, esperando o clique
+
+    void CheckUpdate(bool manual)
+    {
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            Updater.Info info = null;
+            string error = null;
+            try { info = Updater.Latest(); }
+            catch (Exception e) { error = e.Message; }
+            try
+            {
+                BeginInvoke((Action)delegate
+                {
+                    if (error == null) try { Registry.SetValue(@"HKEY_CURRENT_USER\Software\BateriaMouse", "UltimaVerificacao", DateTime.Now.Ticks.ToString()); } catch { }
+                    if (error != null) { if (manual) MessageBox.Show("Não deu para verificar agora: " + error, "Bateria do Mouse", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    if (!Updater.Newer(info))
+                    {
+                        if (manual) MessageBox.Show("Você já tem a versão mais nova (" + Updater.Version + ").", "Bateria do Mouse", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    pending = info;
+                    if (manual) Offer(info);
+                    else Notify("Versão " + info.Version + " disponível", "Clique aqui para atualizar.", ToolTipIcon.Info);
+                });
+            }
+            catch (InvalidOperationException) { } // app fechando
+        });
+    }
+
+    void Offer(Updater.Info info)
+    {
+        string text = "A versão " + info.Version + " está disponível. Você tem a " + Updater.Version + "."
+            + (info.Notes.Length > 0 ? "\n\nNovidades:\n" + info.Notes : "") + "\n\nAtualizar agora? O app fecha e abre de novo sozinho.";
+        if (MessageBox.Show(text, "Bateria do Mouse", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        Cursor = Cursors.WaitCursor;
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string error = null;
+            try { Updater.Install(info); }
+            catch (Exception e) { error = e.Message; }
+            try
+            {
+                BeginInvoke((Action)delegate
+                {
+                    if (error != null) { MessageBox.Show("A atualização não deu certo: " + error, "Bateria do Mouse", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    tray.Visible = false; strip.Close(); overlay.Close(); Application.Exit();
+                });
+            }
+            catch (InvalidOperationException) { }
+        });
     }
 
     void Notify(string title, string text, ToolTipIcon icon)
@@ -721,11 +789,25 @@ class App : Form
         if (args.Length > 0 && args[0] == "--diag") { WriteDiag(); return; }
         if (args.Length > 0 && args[0] == "--preview") { Preview(); return; }
         if (args.Length > 0 && args[0] == "--overlay-test") { OverlayTest(); return; }
-        bool first;
-        using (Mutex m = new Mutex(true, "BateriaMouse-M816" + (args.Length > 0 ? args[0] : ""), out first))
+        if (args.Length > 0 && args[0] == "--teste-atualizacao") // atualiza sem perguntar, para testar
         {
-            if (!first) return;
+            Updater.Info i = Updater.Latest();
+            File.WriteAllText(Path.Combine(Application.StartupPath, "teste-atualizacao.txt"), "atual " + Updater.Version + ", GitHub " + i.Version + ", nova " + Updater.Newer(i));
+            if (Updater.Newer(i)) Updater.Install(i);
+            return;
+        }
+        // Depois de atualizar, a versao nova espera a antiga fechar e ocupa o lugar dela.
+        bool updated = args.Length > 0 && args[0] == "--atualizado";
+        using (Mutex m = new Mutex(false, "BateriaMouse-M816" + (args.Length > 0 && !updated ? args[0] : "")))
+        {
+            bool mine;
+            try { mine = m.WaitOne(updated ? 15000 : 0); }
+            catch (AbandonedMutexException) { mine = true; }
+            if (!mine) return;
+            if (updated) Updater.Cleanup();
+            App.JustUpdated = updated;
             Application.Run(new App());
+            try { m.ReleaseMutex(); } catch { }
         }
     }
 }

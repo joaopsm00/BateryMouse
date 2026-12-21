@@ -5,3 +5,6 @@ preview.png
 sobreposicao.png
 # Lista aparelhos deste PC
 diagnostico.txt
+
+# O .exe publicado fica no repositorio para o app se atualizar
+!dist/BateriaMouse.exe

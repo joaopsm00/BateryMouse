@@ -1,4 +1,8 @@
+# Compila o app com o compilador C# que ja vem no Windows.
+param([string]$Saida = "$PSScriptRoot\BateriaMouse.exe")
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$fontes = "BateriaMouse.cs", "Painel.cs", "Faixa.cs", "Sobreposicao.cs", "Atualizar.cs" | ForEach-Object { "$PSScriptRoot\$_" }
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-    "/out:$PSScriptRoot\BateriaMouse.exe" "$PSScriptRoot\BateriaMouse.cs" "$PSScriptRoot\Painel.cs" "$PSScriptRoot\Faixa.cs" "$PSScriptRoot\Sobreposicao.cs"
+    "/out:$Saida" $fontes
+exit $LASTEXITCODE
