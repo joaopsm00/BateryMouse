@@ -3,7 +3,7 @@
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
          IgnorableNamespaces="uap uap3">
-  <Identity Name="BatteryControl.Widget" Publisher="CN=Battery Control" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="BatteryControl.Widget" Publisher="CN=Battery Control" Version="1.0.1.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Battery Control Widget</DisplayName>
     <PublisherDisplayName>Battery Control</PublisherDisplayName>

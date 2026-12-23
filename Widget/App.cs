@@ -16,7 +16,7 @@ namespace BatteryWidget;
 
 public static class Program
 {
-    [STAThread]
+    [MTAThread] // app da Game Bar (UWP) exige MTA na entrada; a janela ganha a propria thread
     static void Main() { Application.Start(p => { _ = new App(); }); }
 }
 
