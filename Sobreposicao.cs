@@ -26,8 +26,10 @@ class Overlay : NativeWindow
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int L, T, R, B; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
+    [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
     delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
     [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEvent cb, uint pid, uint thread, uint flags);
     [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
@@ -112,6 +114,33 @@ class Overlay : NativeWindow
         DestroyHandle();
     }
 
+    // Tela cheia exclusiva: o jogo e dono da tela e o Windows pode nao mostrar janela nenhuma por cima.
+    // Aparecer ai exigiria entrar no processo do jogo, e o anti-cheat pune isso. Entao so avisa, ao sair do jogo.
+    public event Action<string> ExclusiveSeen;
+    int exclusiveTicks;
+    string exclusiveGame;
+
+    void WatchExclusive(bool show, IntPtr front)
+    {
+        int state;
+        if (show)
+        {
+            if (SHQueryUserNotificationState(out state) != 0 || state != 3) return; // QUNS_RUNNING_D3D_FULL_SCREEN
+            if (++exclusiveTicks == 20) // uns 5 segundos: ignora so a troca de tela
+            {
+                System.Text.StringBuilder t = new System.Text.StringBuilder(80);
+                GetWindowText(front, t, 80);
+                exclusiveGame = t.Length > 0 ? t.ToString() : "O jogo";
+            }
+            return;
+        }
+        exclusiveTicks = 0;
+        if (exclusiveGame == null) return;
+        string game = exclusiveGame;
+        exclusiveGame = null;
+        if (ExclusiveSeen != null) ExclusiveSeen(game);
+    }
+
     void Place()
     {
         IntPtr front = GetForegroundWindow();
@@ -138,6 +167,7 @@ class Overlay : NativeWindow
             if (Covered()) Raise(); // o jogo tambem fica "sempre acima"
         }
         if (show != shown) { ShowWindow(Handle, show ? 4 : 0); shown = show; } // 4: mostra sem ativar
+        WatchExclusive(show, front);
     }
 
     // Os mesmos icones e numeros da faixa, sobre uma pilula escura para ler em qualquer mapa.

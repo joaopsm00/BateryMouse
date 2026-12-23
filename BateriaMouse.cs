@@ -388,7 +388,7 @@ class App : Form
     List<Device> devices = new List<Device>();
     readonly HashSet<string> deviceWarned = new HashSet<string>();
     string drawn;
-    bool busy, again, warned;
+    bool busy, again, warned, exclusiveWarned;
     Reading saved; // ultima leitura boa, guardada entre uma abertura e outra
 
     App()
@@ -424,6 +424,12 @@ class App : Form
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Sair", null, delegate { tray.Visible = false; strip.Close(); overlay.Close(); Application.Exit(); });
         menu.Opening += delegate { auto.Checked = AutoStart(); games.Checked = Overlay.Enabled; };
+        overlay.ExclusiveSeen += delegate(string game)
+        {
+            if (exclusiveWarned) return;
+            exclusiveWarned = true;
+            Notify(game + " está em tela cheia exclusiva", "Nesse modo a bateria pode sumir. Nas opções de vídeo do jogo, escolha \"Tela cheia em janela\".", ToolTipIcon.Info);
+        };
         MenuLook.Apply(menu);
         tray.ContextMenuStrip = menu;
         tray.MouseClick += delegate(object s, MouseEventArgs e)

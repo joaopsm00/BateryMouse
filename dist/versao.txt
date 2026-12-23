@@ -1,3 +1,3 @@
-1.3.0
-57eada1a3fb5cc007d63cfd504f9ad6a8fc60f17ea04e4319fcb43be8c050fea
-Novo nome: Battery Control. A sobreposição não some mais atrás do jogo.
+1.3.1
+06443d62ce26dbd1bbdc4e58e5f59a8aef133033f13045fbbb3ed7c4fb309dd3
+Avisa quando o jogo está em tela cheia exclusiva, modo em que a bateria pode sumir. No jogo, use Tela cheia em janela.
