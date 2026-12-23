@@ -101,7 +101,11 @@ static class Mouse
 
     static readonly Native.PropKey DeviceClassKey = new Native.PropKey { Id = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Pid = 9 };
 
+    // Receptor usado por varias marcas (Ajazz AJ139/AJ159/AJ179, Leobog GM2, Inphic...).
+    static readonly string[] SharedDongles = { "vid_249a&pid_5c2f", "vid_248a&pid_5c2f" };
+
     public static bool DonglePresent;
+    public static string DongleName; // nome do mouse que usa o receptor plugado
 
     // O mouse so usa um modo por vez. Cabo primeiro; Bluetooth antes do receptor,
     // porque o receptor continua plugado mesmo com o mouse em outro modo.
@@ -111,13 +115,17 @@ static class Mouse
     {
         List<string> hid = HidPaths();
         bool cable = hid.Exists(delegate(string p) { return p.Contains(UsbCable); });
-        DonglePresent = hid.Exists(delegate(string p) { return p.Contains(UsbDongle); });
+        bool own = hid.Exists(delegate(string p) { return p.Contains(UsbDongle); });
+        string shared = Array.Find(SharedDongles, delegate(string d) { return hid.Exists(delegate(string p) { return p.Contains(d); }); });
+        DonglePresent = own || shared != null;
+        DongleName = own || shared == null ? new Reading().Name : SharedName;
         Reading bt = ReadBluetooth(log);
-        string seen = cable + "|" + DonglePresent + "|" + (bt != null);
+        string seen = cable + "|" + own + "|" + shared + "|" + (bt != null);
         if (force || seen != usbSeen || DateTime.Now >= nextUsb)
         {
             usb = ReadUsb(hid, UsbCable, "Cabo", log);
             if (usb == null && bt == null) usb = ReadUsb(hid, UsbDongle, "2.4 GHz", log);
+            if (usb == null && bt == null && shared != null) usb = ReadShared(hid, shared, log);
             usbSeen = seen;
             nextUsb = DateTime.Now.AddSeconds(usb != null ? 15 : 3);
         }
@@ -297,6 +305,98 @@ static class Mouse
         catch (Exception e) { Log(log, "  erro: " + e.Message); }
         finally { foreach (FileStream f in opened) try { f.Dispose(); } catch { } }
         return null;
+    }
+
+    // ---------- Receptor 2.4 GHz compartilhado ----------
+    // Canal 2, relatorios de 32 bytes sem id. 0x12 diz se o mouse esta acordado e 0x10 traz a bateria;
+    // dormindo, o receptor repete a ultima resposta que tinha.
+    const string SharedName = "Mouse sem fio (2.4 GHz)";
+
+    static Reading ReadShared(List<string> all, string vidPid, StringBuilder log)
+    {
+        string path = all.Find(delegate(string p) { return p.Contains(vidPid + "&mi_02"); });
+        Log(log, "Receptor " + vidPid + ": " + (path == null ? "sem o canal da bateria" : "encontrado"));
+        if (path == null) return null;
+        SafeFileHandle h = Native.CreateFileW(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
+        if (h.IsInvalid) { Log(log, "  nao abriu, erro " + Marshal.GetLastWin32Error()); h.Dispose(); return null; }
+        try
+        {
+            using (FileStream fs = new FileStream(h, FileAccess.ReadWrite, 1, true))
+            {
+                byte[] awake = AskShared(fs, 0x12, log);
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    Reading r = ParseShared(AskShared(fs, 0x10, log), awake);
+                    if (r != null) return r;
+                }
+            }
+        }
+        catch (Exception e) { Log(log, "  erro: " + e.Message); }
+        return null;
+    }
+
+    static byte[] AskShared(FileStream fs, byte command, StringBuilder log)
+    {
+        byte[] cmd = new byte[33]; // cmd[0] e o id do relatorio: 0
+        cmd[1] = command;
+        IAsyncResult w = fs.BeginWrite(cmd, 0, 33, null, null);
+        if (!w.AsyncWaitHandle.WaitOne(800)) throw new IOException("o receptor nao aceitou a pergunta");
+        fs.EndWrite(w);
+        DateTime end = DateTime.Now.AddMilliseconds(500);
+        while (true)
+        {
+            byte[] buf = new byte[33];
+            if (sharedRead == null || sharedStream != fs)
+            {
+                sharedStream = fs; sharedBuf = buf;
+                sharedRead = fs.BeginRead(buf, 0, 33, null, null);
+            }
+            int left = (int)(end - DateTime.Now).TotalMilliseconds;
+            if (left <= 0 || !sharedRead.AsyncWaitHandle.WaitOne(left)) { Log(log, "  " + command.ToString("X2") + ": sem resposta"); return null; }
+            IAsyncResult ar = sharedRead;
+            sharedRead = null;
+            int n = fs.EndRead(ar);
+            Log(log, "  " + command.ToString("X2") + ": " + BitConverter.ToString(sharedBuf, 0, n));
+            if (n == 33 && sharedBuf[1] == command) return sharedBuf; // outra coisa: resposta atrasada
+        }
+    }
+
+    // Leitura que ficou esperando entre uma pergunta e outra.
+    static IAsyncResult sharedRead;
+    static FileStream sharedStream;
+    static byte[] sharedBuf;
+
+    static Reading ParseShared(byte[] b, byte[] awake)
+    {
+        if (b == null || b.Length != 33 || b[1] != 0x10) return null;
+        int sum = 0;
+        for (int i = 5; i < 32; i++) sum += b[i];
+        if ((byte)sum != b[32] || b[14] < 1 || b[14] > 100) return null;
+        return new Reading
+        {
+            Name = SharedName, Percent = b[14], Charging = (b[13] & 1) == 1, Link = "2.4 GHz", When = DateTime.Now,
+            Stale = awake != null && awake[1] == 0x12 && awake[5] == 0xFF
+        };
+    }
+
+    // Para o diagnostico: aparelhos USB que o app ainda nao conhece.
+    public static void LogUnknown(StringBuilder log)
+    {
+        foreach (string p in HidPaths())
+        {
+            int i = p.IndexOf("vid_");
+            if (i < 0 || p.Contains(UsbCable) || p.Contains(UsbDongle)) continue;
+            Native.HidCaps c;
+            using (SafeFileHandle q = Native.CreateFileW(p, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+            {
+                IntPtr pre;
+                if (q.IsInvalid || !Native.HidD_GetPreparsedData(q, out pre)) continue;
+                Native.HidP_GetCaps(pre, out c);
+                Native.HidD_FreePreparsedData(pre);
+            }
+            lock (log) log.AppendLine(string.Format("USB: {0} pagina={1:X4} uso={2:X4} in={3} out={4} feat={5}",
+                p.Substring(i).Split('#')[0], c.UsagePage, c.Usage, c.InputLen, c.OutputLen, c.FeatureLen));
+        }
     }
 
     static Reading Ask(FileStream output, List<FileStream> inputs, string link, StringBuilder log)
@@ -517,9 +617,10 @@ class App : Form
                 {
                     busy = false;
                     // Receptor plugado e mouse calado: esta dormindo. Mostra a ultima leitura, apagada.
-                    if (r != null) SaveLast(r);
+                    if (r != null && r.Stale) { if (saved != null) r.When = saved.When; }
+                    else if (r != null) SaveLast(r);
                     else if (dongle && saved != null)
-                        r = new Reading { Percent = saved.Percent, Link = "2.4 GHz", When = saved.When, Stale = true };
+                        r = new Reading { Name = Mouse.DongleName, Percent = saved.Percent, Link = "2.4 GHz", When = saved.When, Stale = true };
                     // Sem o M816, outro mouse Bluetooth assume o lugar principal.
                     Device other = r != null ? null : a.Find(delegate(Device d) { return d.Kind == Kind.Mouse && d.Percent >= 0; });
                     if (other != null)
@@ -676,6 +777,7 @@ class App : Form
         StringBuilder log = new StringBuilder("Diagnostico " + DateTime.Now + "\r\n");
         Reading r = Mouse.Read(log, true);
         Mouse.ReadDevices(log);
+        Mouse.LogUnknown(log);
         System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 20; i++) { Mouse.Read(null, false); Mouse.ReadDevices(null); }
         lock (log) log.AppendLine("Custo por atualizacao: " + sw.ElapsedMilliseconds / 20.0 + " ms");
