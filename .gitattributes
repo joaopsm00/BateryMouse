@@ -1,3 +1,3 @@
 # Arquivos do Mac precisam de fim de linha Unix
 macOS/** text eol=lf
-*.bat text eol=crlf
+*.bat -text
