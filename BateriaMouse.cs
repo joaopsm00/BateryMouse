@@ -386,9 +386,9 @@ class App : Form
     readonly System.Windows.Forms.Timer soon = new System.Windows.Forms.Timer();
     Reading last;
     List<Device> devices = new List<Device>();
-    readonly HashSet<string> deviceWarned = new HashSet<string>();
+    readonly LowBattery low = new LowBattery();
     string drawn;
-    bool busy, again, warned, exclusiveWarned;
+    bool busy, again;
     Reading saved; // ultima leitura boa, guardada entre uma abertura e outra
 
     App()
@@ -417,19 +417,16 @@ class App : Form
             for (int i = 0; i < where.DropDownItems.Count; i++) ((ToolStripMenuItem)where.DropDownItems[i]).Checked = i == Overlay.Corner;
         };
         menu.Items.Add(where);
+        ToolStripMenuItem sound = new ToolStripMenuItem("Som de bateria baixa");
+        sound.Click += delegate { Som.Enabled = !Som.Enabled; if (Som.Enabled) Som.Play(); }; // ao ligar, toca para voce conhecer
+        menu.Items.Add(sound);
         menu.Items.Add("Personalizar cores…", null, delegate { ColorsWindow.ShowOne(); });
         Cores.Changed += delegate { flyout.Invalidate(true); };
         menu.Items.Add("Salvar diagnóstico", null, delegate { SaveDiag(); });
         menu.Items.Add("Procurar atualização (versão " + Updater.Version + ")", null, delegate { CheckUpdate(true); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Sair", null, delegate { tray.Visible = false; strip.Close(); overlay.Close(); Application.Exit(); });
-        menu.Opening += delegate { auto.Checked = AutoStart(); games.Checked = Overlay.Enabled; };
-        overlay.ExclusiveSeen += delegate(string game)
-        {
-            if (exclusiveWarned) return;
-            exclusiveWarned = true;
-            Notify(game + " está em tela cheia exclusiva", "Nesse modo a bateria pode sumir. Nas opções de vídeo do jogo, escolha \"Tela cheia em janela\".", ToolTipIcon.Info);
-        };
+        menu.Opening += delegate { auto.Checked = AutoStart(); games.Checked = Overlay.Enabled; sound.Checked = Som.Enabled; };
         MenuLook.Apply(menu);
         tray.ContextMenuStrip = menu;
         tray.MouseClick += delegate(object s, MouseEventArgs e)
@@ -561,12 +558,8 @@ class App : Form
         if (tray.Visible != needTray) tray.Visible = needTray;
 
         if (r == null || r.Stale) return;
-        if (r.Charging || r.Percent > 20) warned = false;
-        else if (r.Percent <= 15 && !warned)
-        {
-            warned = true;
-            Notify("Bateria do mouse baixa", "Restam " + r.Percent + "%. Conecte o cabo para carregar.", ToolTipIcon.Warning);
-        }
+        if (low.Check("mouse", r.Percent, r.Charging))
+            Warn("Bateria do mouse baixa", "Restam " + r.Percent + "%. Conecte o cabo para carregar.");
     }
 
     public static bool JustUpdated;
@@ -633,11 +626,14 @@ class App : Form
     void WarnDevices()
     {
         foreach (Device a in devices)
-        {
-            if (a.Percent > 20) deviceWarned.Remove(a.Address);
-            else if (a.Percent >= 0 && a.Percent <= 15 && deviceWarned.Add(a.Address))
-                Notify("Bateria baixa: " + a.Name, "Restam " + a.Percent + "%.", ToolTipIcon.Warning);
-        }
+            if (low.Check(a.Address, a.Percent, false))
+                Warn("Bateria baixa: " + a.Name, "Restam " + a.Percent + "%.");
+    }
+
+    void Warn(string title, string text)
+    {
+        Notify(title, text, ToolTipIcon.Warning);
+        if (Som.Enabled) Som.Play();
     }
 
     void SetIcon(Bitmap image)

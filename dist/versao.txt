@@ -1,3 +1,3 @@
-1.3.1
-06443d62ce26dbd1bbdc4e58e5f59a8aef133033f13045fbbb3ed7c4fb309dd3
-Avisa quando o jogo está em tela cheia exclusiva, modo em que a bateria pode sumir. No jogo, use Tela cheia em janela.
+1.4.0
+bbe4b35ac904751c869b5e8c7f6357fff798ecfe15c33d5630d4eea9a0b008df
+Som quando a bateria chega em 15% e em 5%, inclusive com o jogo em tela cheia. Dá para desligar no menu.
