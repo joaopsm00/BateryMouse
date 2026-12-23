@@ -33,6 +33,9 @@ class Device
     public string Name, Address;
     public int Percent = -1; // -1: conectado, mas nao informa a bateria
     public Kind Kind;
+    public bool Charging, Stale;    // Stale: nao respondeu agora
+    public string Link = "Bluetooth";
+    public DateTime When;
     public string Glyph
     {
         get
@@ -102,7 +105,14 @@ static class Mouse
     static readonly Native.PropKey DeviceClassKey = new Native.PropKey { Id = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Pid = 9 };
 
     // Receptor usado por varias marcas (Ajazz AJ139/AJ159/AJ179, Leobog GM2, Inphic...).
-    static readonly string[] SharedDongles = { "vid_249a&pid_5c2f", "vid_248a&pid_5c2f" };
+    // No cabo os mesmos mouses usam os tres primeiros codigos; o cabo vem antes do receptor.
+    static readonly string[] SharedDongles = { "vid_248a&pid_5c2e", "vid_248a&pid_5d2e", "vid_248a&pid_5e2e", "vid_249a&pid_5c2f", "vid_248a&pid_5c2f" };
+
+    // Aparelhos lidos aqui; os outros ficam com o Detector.
+    public static bool HandledHere(string path)
+    {
+        return path.Contains(UsbCable) || path.Contains(UsbDongle) || Array.Exists(SharedDongles, delegate(string d) { return path.Contains(d); });
+    }
 
     public static bool DonglePresent;
     public static string DongleName; // nome do mouse que usa o receptor plugado
@@ -247,7 +257,7 @@ static class Mouse
         return Split(buf);
     }
 
-    static byte[] Prop(string id, Native.PropKey key)
+    public static byte[] Prop(string id, Native.PropKey key)
     {
         uint node, type, size = 512;
         if (Native.CM_Locate_DevNodeW(out node, id, 0) != 0) return null;
@@ -258,7 +268,7 @@ static class Mouse
     }
 
     // ---------- Cabo e 2.4 GHz: pergunta ao mouse pelo canal HID do fabricante ----------
-    static List<string> HidPaths()
+    public static List<string> HidPaths()
     {
         Guid g; uint len;
         Native.HidD_GetHidGuid(out g);
@@ -310,7 +320,7 @@ static class Mouse
     // ---------- Receptor 2.4 GHz compartilhado ----------
     // Canal 2, relatorios de 32 bytes sem id. 0x12 diz se o mouse esta acordado e 0x10 traz a bateria;
     // dormindo, o receptor repete a ultima resposta que tinha.
-    const string SharedName = "Mouse sem fio (2.4 GHz)";
+    const string SharedName = "Mouse sem fio";
 
     static Reading ReadShared(List<string> all, string vidPid, StringBuilder log)
     {
@@ -327,7 +337,7 @@ static class Mouse
                 for (int attempt = 0; attempt < 2; attempt++)
                 {
                     Reading r = ParseShared(AskShared(fs, 0x10, log), awake);
-                    if (r != null) return r;
+                    if (r != null) { if (!vidPid.EndsWith("5c2f")) r.Link = "Cabo"; return r; }
                 }
             }
         }
@@ -375,7 +385,7 @@ static class Mouse
         return new Reading
         {
             Name = SharedName, Percent = b[14], Charging = (b[13] & 1) == 1, Link = "2.4 GHz", When = DateTime.Now,
-            Stale = awake != null && awake[1] == 0x12 && awake[5] == 0xFF
+            Stale = awake != null && awake[1] == 0x12 && awake[3] == 0xFF
         };
     }
 
@@ -579,7 +589,7 @@ class App : Form
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x0219) { soon.Stop(); soon.Start(); } // WM_DEVICECHANGE
+        if (m.Msg == 0x0219) { soon.Stop(); soon.Start(); Detector.Wake(); } // WM_DEVICECHANGE
         base.WndProc(ref m);
     }
 
@@ -610,6 +620,7 @@ class App : Form
             List<Device> a = new List<Device>();
             try { r = Mouse.Read(null, force); } catch { }
             try { a = Mouse.ReadDevices(null); } catch { }
+            a.AddRange(Detector.Snapshot());
             bool dongle = Mouse.DonglePresent;
             try
             {
@@ -621,12 +632,13 @@ class App : Form
                     else if (r != null) SaveLast(r);
                     else if (dongle && saved != null)
                         r = new Reading { Name = Mouse.DongleName, Percent = saved.Percent, Link = "2.4 GHz", When = saved.When, Stale = true };
-                    // Sem o M816, outro mouse Bluetooth assume o lugar principal.
-                    Device other = r != null ? null : a.Find(delegate(Device d) { return d.Kind == Kind.Mouse && d.Percent >= 0; });
+                    // Sem o M816, outro mouse assume o lugar principal; de preferencia um que esteja respondendo.
+                    Device other = r != null ? null : a.Find(delegate(Device d) { return d.Kind == Kind.Mouse && d.Percent >= 0 && !d.Stale; })
+                        ?? a.Find(delegate(Device d) { return d.Kind == Kind.Mouse && d.Percent >= 0; });
                     if (other != null)
                     {
                         a.Remove(other);
-                        r = new Reading { Name = other.Name, Percent = other.Percent, Link = "Bluetooth", When = DateTime.Now };
+                        r = new Reading { Name = other.Name, Percent = other.Percent, Charging = other.Charging, Stale = other.Stale, Link = other.Link, When = other.Link == "Bluetooth" ? DateTime.Now : other.When };
                     }
                     devices = a;
                     Update(r);
@@ -728,7 +740,7 @@ class App : Form
     void WarnDevices()
     {
         foreach (Device a in devices)
-            if (low.Check(a.Address, a.Percent, false))
+            if (!a.Stale && low.Check(a.Address, a.Percent, a.Charging))
                 Warn("Bateria baixa: " + a.Name, "Restam " + a.Percent + "%.");
     }
 
@@ -777,6 +789,7 @@ class App : Form
         StringBuilder log = new StringBuilder("Diagnostico " + DateTime.Now + "\r\n");
         Reading r = Mouse.Read(log, true);
         Mouse.ReadDevices(log);
+        List<Device> usb = Detector.ReadAll(log);
         Mouse.LogUnknown(log);
         System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 20; i++) { Mouse.Read(null, false); Mouse.ReadDevices(null); }
@@ -784,6 +797,7 @@ class App : Form
         string text;
         lock (log) text = log.ToString();
         text += r == null ? "RESULTADO: sem leitura\r\n" : "RESULTADO: " + r.Percent + "% " + r.Link + (r.Charging ? " carregando" : "") + "\r\n";
+        foreach (Device d in usb) text += "  " + d.Name + ": " + (d.Percent < 0 ? "sem leitura" : d.Percent + "%") + "\r\n";
         string file = Path.Combine(Application.StartupPath, "diagnostico.txt");
         File.WriteAllText(file, text, Encoding.UTF8);
         return file;

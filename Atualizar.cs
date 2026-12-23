@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 static class Updater
 {
-    public const string Version = "1.6.0";
+    public const string Version = "1.7.0";
     const string Base = "https://raw.githubusercontent.com/joaopsm00/BateryMouse/main/dist/";
 
     public class Info { public Version Version; public string Sha256, Notes; }

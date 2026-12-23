@@ -1,3 +1,3 @@
-1.6.0
-08a494267a5af45a135903bcb0c60b518ded3b8522a3a562775a783f686b5315
-Lê a bateria de mouses Ajazz (AJ139, AJ159, AJ179) e outros que usam o mesmo receptor 2.4 GHz. O diagnóstico mostra os aparelhos USB que o app ainda não conhece.
+1.7.0
+f6b6241e9380532697401d03b2aed94dcf40a1ae0b9032e5326ebd5c715048b0
+Detecção automática: reconhece sozinho mouses, teclados e fones com receptor 2.4 GHz (Redragon, Ajazz, VXE, ATK, Logitech, Razer, AULA, MCHOSE e outros).

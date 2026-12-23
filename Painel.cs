@@ -304,7 +304,7 @@ class Flyout : Form
             if (reading == null)
             {
                 Center(g, "\uE962", icon, faint, new RectangleF(20, 0, 24, RowH));
-                g.DrawString("Mouse não encontrado", small, faint, new RectangleF(54, 0, 250, RowH), name);
+                g.DrawString(Mouse.DonglePresent ? "Mouse dormindo: mexa nele" : "Mouse não encontrado", small, faint, new RectangleF(54, 0, 250, RowH), name);
             }
             for (int i = 0; i < Math.Max(1, audio.Count); i++)
             {
@@ -324,10 +324,10 @@ class Flyout : Form
                         g.FillPath(shell, track);
                         g.FillPath(fill, bar);
                     }
-                    g.DrawString(a.Percent + "%", bold, text, new RectangleF(270, y, W - 270 - 20, RowH), right);
+                    g.DrawString(a.Percent + "%", bold, a.Stale ? faint : text, new RectangleF(270, y, W - 270 - 20, RowH), right);
                 }
                 else if (a != null)
-                    g.DrawString("Não informa", small, faint, new RectangleF(210, y, W - 210 - 20, RowH), right);
+                    g.DrawString(a.Stale ? "Dormindo" : "Não informa", small, faint, new RectangleF(210, y, W - 210 - 20, RowH), right);
             }
         }
     }

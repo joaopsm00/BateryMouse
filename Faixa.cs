@@ -114,7 +114,7 @@ class Strip : NativeWindow
             list.Add(new Item { Glyph = "", Text = r.Percent + "%", Dim = r.Stale, Bolt = r.Charging, Low = !r.Charging && !r.Stale && r.Percent <= 15 });
         foreach (Device a in devices)
             if (a.Percent >= 0)
-                list.Add(new Item { Glyph = a.Glyph, Text = a.Percent + "%", Low = a.Percent <= 15 });
+                list.Add(new Item { Glyph = a.Glyph, Text = a.Percent + "%", Dim = a.Stale, Bolt = a.Charging, Low = !a.Charging && !a.Stale && a.Percent <= 15 });
         if (list.Count == 0) list.Add(new Item { Glyph = "\uE962", Text = "", Dim = true }); // so o icone, para ainda dar acesso ao menu
         return list;
     }
