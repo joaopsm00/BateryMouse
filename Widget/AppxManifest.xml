@@ -3,7 +3,7 @@
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
          IgnorableNamespaces="uap uap3">
-  <Identity Name="BatteryControl.Widget" Publisher="CN=Battery Control" Version="1.0.1.0" ProcessorArchitecture="x64" />
+  <Identity Name="BatteryControl.Widget" Publisher="CN=Battery Control" Version="1.0.3.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Battery Control Widget</DisplayName>
     <PublisherDisplayName>Battery Control</PublisherDisplayName>
@@ -11,6 +11,8 @@
   </Properties>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <!-- a DLL da Game Bar usa VCRUNTIME140_APP e MSVCP140_APP -->
+    <PackageDependency Name="Microsoft.VCLibs.140.00" MinVersion="14.0.30704.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
   </Dependencies>
   <Resources><Resource Language="pt-BR" /></Resources>
   <Applications>
