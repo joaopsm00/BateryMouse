@@ -542,6 +542,7 @@ class App : Form
         flyout.SetData(r, devices);
         strip.SetData(r, devices);
         overlay.SetData(r, devices);
+        WidgetLink.Send(r, devices);
         WarnDevices();
 
         string tip = r == null ? "Mouse não encontrado"

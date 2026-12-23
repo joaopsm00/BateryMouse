@@ -1,3 +1,3 @@
-1.4.0
-bbe4b35ac904751c869b5e8c7f6357fff798ecfe15c33d5630d4eea9a0b008df
-Som quando a bateria chega em 15% e em 5%, inclusive com o jogo em tela cheia. Dá para desligar no menu.
+1.5.0
+639ab9da6ee2bf1b361630ee9461c408d689457112ffd3de8284fa35d55685c2
+Som quando a bateria chega em 15% e em 5%. Preparado para o widget da Game Bar, que mostra a bateria por cima do jogo em tela cheia.

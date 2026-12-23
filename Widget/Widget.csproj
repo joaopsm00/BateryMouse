@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Widget da Xbox Game Bar. Usa so o .NET SDK e pacotes NuGet da Microsoft; empacotar.ps1 monta o .msix. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <UseUwp>true</UseUwp>
+    <DefaultLanguage>pt-BR</DefaultLanguage>
+    <RootNamespace>BatteryWidget</RootNamespace>
+    <AssemblyName>BatteryWidget</AssemblyName>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishAot>false</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableMsixTooling>false</EnableMsixTooling>
+    <CsWinRTIncludes>Microsoft.Gaming.XboxGameBar</CsWinRTIncludes>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS8305</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Definicoes do Windows tiradas do pacote, sem precisar do Windows SDK instalado -->
+    <CsWinRTWindowsMetadata>$(NuGetPackageRoot)\microsoft.windows.sdk.contracts\10.0.26100.7705\ref\netstandard2.0</CsWinRTWindowsMetadata>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.Windows.SDK.Contracts" Version="[10.0.26100.7705]" />
+    <PackageReference Include="Microsoft.Gaming.XboxGameBar" Version="7.3.2607010" GeneratePathProperty="true" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" GeneratePathProperty="true" ExcludeAssets="all" />
+    <CsWinRTInputs Include="$(PkgMicrosoft_Gaming_XboxGameBar)\lib\uap10.0\Microsoft.Gaming.XboxGameBar.winmd" />
+  </ItemGroup>
+</Project>
